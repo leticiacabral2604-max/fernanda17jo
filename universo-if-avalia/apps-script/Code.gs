@@ -32,3 +32,5 @@ function getVotingStatus(){const rows=SpreadsheetApp.getActive().getSheetByName(
 
 function simpleMean_(scores){return +(scores.reduce((a,n)=>a+Number(n),0)/4).toFixed(2);}
 function recalcularMedias_(){const lock=LockService.getScriptLock();lock.waitLock(15000);try{const s=SpreadsheetApp.getActive().getSheetByName('Avaliacoes');const n=s.getLastRow()-1;if(n<1)return 0;const rows=s.getRange(2,1,n,10).getValues();let count=0;rows.forEach((r,i)=>{if(r[9]==='VALIDA'&&r.slice(3,7).every(x=>Number.isInteger(x)&&x>=1&&x<=5)){s.getRange(i+2,8).setValue(simpleMean_(r.slice(3,7)));count++;}});return count;}finally{lock.releaseLock();}}
+
+function getVotingContext(){return {open:getVotingStatus().open,projects:getProjects()};}
