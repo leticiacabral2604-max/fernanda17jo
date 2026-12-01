@@ -9,18 +9,19 @@ function submitEvaluation(p){
  if(!/^(NAC|EXT)-\d{3}$/.test(p.projectId||''))throw new Error('Projeto inválido.');
  if(!Array.isArray(p.scores)||p.scores.length!==4||!p.scores.every(n=>Number.isInteger(n)&&n>=1&&n<=5))throw new Error('Informe quatro notas inteiras entre 1 e 5.');
  if(!/^[a-f0-9-]{20,80}$/i.test(p.requestId||''))throw new Error('Identificador de requisição inválido.');
- const hash=Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256,p.token,Utilities.Charset.UTF_8).map(b=>(b<0?b+256:b).toString(16).padStart(2,'0')).join('');p.token='';
+ const hash=sessionHash_(p.token);const sessionToken=p.token;p.token='';
  const lock=LockService.getScriptLock();if(!lock.tryLock(15000))throw new Error('Sistema ocupado. Tente novamente.');
  try{
   const ss=SpreadsheetApp.getActive(),s=ss.getSheetByName('Avaliacoes'),rows=s.getDataRange().getValues(),old=rows.slice(1).find(r=>r[0]===p.requestId);
   if(old){if(old[1]===hash&&old[2]===p.projectId&&old[9]==='VALIDA')return{ok:true,receipt:p.requestId,retry:true,score:simpleMean_(old.slice(3,7))};throw new Error('Identificador já utilizado.');}
   const cfg=ss.getSheetByName('Configuracao').getDataRange().getValues();if(cfg.find(r=>r[0]==='status')?.[1]!=='ABERTO')throw new Error('Avaliação fechada.');
   const cache=CacheService.getScriptCache(),key='rate:'+hash,hits=Number(cache.get(key)||0);if(hits>=100)throw new Error('Limite temporário de tentativas atingido. Tente mais tarde.');cache.put(key,String(hits+1),3600);
-  const codes=ss.getSheetByName('Codigos').getDataRange().getValues();if(Number(cache.get('invalid-global')||0)>=30)throw new Error('Limite temporário de tentativas inválidas. Tente mais tarde.');
-  if(!codes.slice(1).some(r=>String(r[0]).toLowerCase()===hash&&r[1]===true)){cache.put('invalid-global',String(Number(cache.get('invalid-global')||0)+1),600);throw new Error('Código não autorizado.');}
+  const codes=ss.getSheetByName('Codigos').getDataRange().getValues();
+  if(!codes.slice(1).some(r=>String(r[0]).toLowerCase()===hash&&r[1]===true)){throw new Error('Código não autorizado.');}
   if(!getProjects().some(x=>x.id===p.projectId))throw new Error('Projeto inexistente.');
   if(rows.slice(1).some(r=>r[1]===hash&&r[2]===p.projectId&&r[9]==='VALIDA'))throw new Error('Este código já avaliou este projeto.');
   const score=simpleMean_(p.scores);
+  cache.put('session:'+sessionToken,hash,900);
   s.appendRow([p.requestId,hash,p.projectId,...p.scores,score,new Date().toISOString(),'VALIDA']);
   return{ok:true,receipt:p.requestId,retry:false,score};
  }finally{lock.releaseLock();}
@@ -34,3 +35,8 @@ function simpleMean_(scores){return +(scores.reduce((a,n)=>a+Number(n),0)/4).toF
 function recalcularMedias_(){const lock=LockService.getScriptLock();lock.waitLock(15000);try{const s=SpreadsheetApp.getActive().getSheetByName('Avaliacoes');const n=s.getLastRow()-1;if(n<1)return 0;const rows=s.getRange(2,1,n,10).getValues();let count=0;rows.forEach((r,i)=>{if(r[9]==='VALIDA'&&r.slice(3,7).every(x=>Number.isInteger(x)&&x>=1&&x<=5)){s.getRange(i+2,8).setValue(simpleMean_(r.slice(3,7)));count++;}});return count;}finally{lock.releaseLock();}}
 
 function getVotingContext(){return {open:getVotingStatus().open,projects:getProjects()};}
+
+function sessionHash_(token){const cache=CacheService.getScriptCache();const hash=/^[a-f0-9]{64}$/.test(token)?cache.get('session:'+token):null;if(!hash)throw new Error('Sessão expirada. Identifique-se novamente.');return hash;}
+function identifyEvaluator(code){if(typeof code!=='string'||!(/^\d{5}$/.test(code)||(code.length>=20&&code.length<=256)))throw new Error('Código inválido.');const lock=LockService.getScriptLock();lock.waitLock(15000);try{const cache=CacheService.getScriptCache();const hits=Number(cache.get('invalid-global')||0);if(hits>=30)throw new Error('Limite temporário de tentativas. Tente mais tarde.');const hash=Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256,code,Utilities.Charset.UTF_8).map(b=>(b<0?b+256:b).toString(16).padStart(2,'0')).join('');if(!SpreadsheetApp.getActive().getSheetByName('Codigos').getDataRange().getValues().slice(1).some(r=>String(r[0]).toLowerCase()===hash&&r[1]===true)){cache.put('invalid-global',String(hits+1),600);throw new Error('Código não autorizado.');}const token=(Utilities.getUuid()+Utilities.getUuid()).replace(/-/g,'');cache.put('session:'+token,hash,900);return {token};}finally{lock.releaseLock();}}
+function refreshEvaluator(token){const hash=sessionHash_(token);CacheService.getScriptCache().put('session:'+token,hash,900);return true;}
+function endEvaluator(token){if(typeof token==='string'&&/^[a-f0-9]{64}$/.test(token))CacheService.getScriptCache().remove('session:'+token);return true;}
