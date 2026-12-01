@@ -2,7 +2,7 @@
 
 ## Critérios de aceitação
 - Catálogo: 46 IDs únicos (24 NAC e 22 EXT), busca sem acentos, filtros por modalidade, área e data.
-- Notas inteiras de 1 a 5 nos quatro critérios; pesos de 30%, 30%, 25% e 15%.
+- Notas inteiras de 1 a 5 nos quatro critérios; média aritmética simples (alteração posterior solicitada pelo professor).
 - Rejeição de notas inválidas, projetos inexistentes e repetição do mesmo código no mesmo projeto.
 - Modelo B: um código autorizado pode avaliar projetos diferentes.
 - Ranking por modalidade, com mínimo de cinco avaliações válidas por projeto para classificação.
@@ -40,3 +40,10 @@
 
 ## Cuidados
 Não publicar códigos de avaliação, hashes ou dados da planilha. Não confundir votos sintéticos com participação real. A publicação do catálogo não autoriza votação oficial do evento.
+
+## Evidências de 30/11/2026
+- EXT-005: notas 5,4,3,2; média 3,50; linha válida conferida no Sheets.
+- EXT-012: notas 4,3,5,4; média 4,00; linha válida conferida após uso de código curto.
+- EXT-002: notas 3,5,4,3; média 3,75; linha válida conferida após implantação de sessão temporária.
+- Relato da responsável: identificação oculta código, encerramento manual restaura campo, envio desabilitado sem identificação e duplicata recusada.
+- Pendentes: expiração de sessão, revogação no servidor, concorrência, código inválido, QA independente, acessibilidade, impressão e ranking após nova implantação. Não homologado integralmente.
