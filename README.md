@@ -4,6 +4,10 @@ Aplicação web educativa desenvolvida como trabalho de Informática, destinada 
 
 **Acessar o aplicativo:** https://leticiacabral2604-max.github.io/fernanda17jo/
 
+## Apresentação do Pitch
+
+[Acessar os slides do pitch no Canva](https://canva.link/7uuctlv0r36brmm) — apresentação para avaliação do professor.
+
 ## Funcionalidades
 - Catálogo de 46 projetos: 24 da Mostra Nacional e 22 da Mostra de Extensão.
 - Pesquisa por título e filtros por modalidade, área temática e data.
